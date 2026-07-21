@@ -1,6 +1,6 @@
 # Codex Source Security Lab Test Cases
 
-This repository contains deliberately vulnerable **local synthetic test cases** for evaluating `codex-source-security-lab`.
+This repository contains deliberately vulnerable **local synthetic test cases** for evaluating [codex-source-security-lab](https://github.com/whiwoon/codex-source-security-lab).
 
 ## Critical separation rule
 
