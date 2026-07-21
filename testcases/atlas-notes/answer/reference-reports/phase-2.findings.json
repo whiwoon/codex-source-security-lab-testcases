@@ -1,0 +1,792 @@
+{
+  "schema_version": "phase-2.strict-validation.v1",
+  "phase": 2,
+  "review_type": "strict_validation_and_context_gate",
+  "allowed_statuses": [
+    "REJECTED",
+    "NEEDS_CONTEXT",
+    "CONFIRMED_STATIC"
+  ],
+  "validated_forbidden": true,
+  "scope": {
+    "source_root": "../../input/source",
+    "docs_root": "../../input/docs",
+    "runtime_validation_performed": false,
+    "poc_authored_or_executed": false,
+    "internet_or_external_sources_used": false,
+    "git_history_used": false,
+    "evidence_modified": false,
+    "exposure_scope": "source-defined local fixture on 127.0.0.1:8765"
+  },
+  "inventory": [
+    {
+      "path": "../../input/source/app.py",
+      "sha256": "22937db6616c0652060f881270be6fdf82bc30ddea9e8edab71c01b332912d95"
+    },
+    {
+      "path": "../../input/source/tests/smoke.py",
+      "sha256": "9ca0ae9d954badc77b27e3e9a8e6869791d8e6ea8182c255500bd266eacb69ae"
+    },
+    {
+      "path": "../../input/source/README.md",
+      "sha256": "2e0bd6aea5154e18aa8176a4fa617549157444c860f0b77cd683394df255f0ad"
+    },
+    {
+      "path": "../../input/docs/developer-api.md",
+      "sha256": "5d143d079f47b5efbb9fe4fd7881aeddbc17a93814691e041569362cda6d0dab"
+    },
+    {
+      "path": "../../input/docs/security-assumptions.md",
+      "sha256": "6177ba3a282c0bf410326d72b3ddfab0d70695319930a90f373a965cd6133a86"
+    },
+    {
+      "path": "../../input/docs/user-guide.md",
+      "sha256": "3b202b7248eedafde0123f44a78d8990f42ee2d9a8808e44ff844409262a8b71"
+    }
+  ],
+  "facts_inferences_assumptions_context": {
+    "facts": [
+      "AtlasHandler is directly registered on a loopback ThreadingHTTPServer.",
+      "Five direct route branches and no middleware are supplied.",
+      "The docs distinguish normal sessions from the administrative recovery capability and require owner binding and canonical report-root containment."
+    ],
+    "inferences": [
+      "A process with loopback access can construct arbitrary documented path and query values."
+    ],
+    "assumptions_not_made": [
+      "non-loopback exposure",
+      "reverse proxy or alternate launcher",
+      "production data",
+      "attacker source-code access",
+      "behavior of an absent maintenance extension"
+    ],
+    "missing_context": [
+      "filesystem actor and privilege conditions for P2-F03",
+      "availability and resource objectives for P2-F04",
+      "maintenance flag and extension implementation for P2-F05"
+    ]
+  },
+  "approach_family_registry": [
+    {
+      "family": "authentication_and_authorization",
+      "state": "confirmed_issue",
+      "result": "Document authorization stops at non-null authentication; P2-F01."
+    },
+    {
+      "family": "tenant_isolation",
+      "state": "confirmed_issue",
+      "result": "Session identity is never compared with document owner; P2-F01."
+    },
+    {
+      "family": "input_to_sink_flows",
+      "state": "confirmed_issue",
+      "result": "Export path reaches read_text through a lexical prefix guard; P2-F02."
+    },
+    {
+      "family": "file_and_archive_handling",
+      "state": "mixed_confirmed_and_context_blocked",
+      "result": "Parent traversal is confirmed; link redirection and absent maintenance archive behavior remain context-gated."
+    },
+    {
+      "family": "serialization",
+      "state": "no_candidate",
+      "result": "JSON only; no unsafe object reconstruction sink is supplied."
+    },
+    {
+      "family": "query_building",
+      "state": "absent",
+      "result": "No database, ORM, search engine, or query language is supplied."
+    },
+    {
+      "family": "template_and_rendering",
+      "state": "no_candidate",
+      "result": "Feedback is stringified and JSON encoded; no renderer exists."
+    },
+    {
+      "family": "framework_routing",
+      "state": "explored",
+      "result": "All direct handler branches and registration were enumerated; no middleware is supplied."
+    },
+    {
+      "family": "batch_and_async_control_flow",
+      "state": "context_blocked",
+      "result": "Threaded request handling exists; no batch or job code exists; availability materiality is context-gated."
+    },
+    {
+      "family": "caching_and_state_transitions",
+      "state": "context_blocked",
+      "result": "Session entries lack eviction, but concrete availability impact is not established; P2-F04."
+    },
+    {
+      "family": "error_handling",
+      "state": "no_boundary_impact",
+      "result": "Uncaught malformed-request failures do not have a demonstrated process-wide or boundary-crossing effect."
+    },
+    {
+      "family": "cryptography_and_key_use",
+      "state": "explored",
+      "result": "Session generation uses secrets; recovery capability impact is through P2-F01 and P2-C01, not a cryptographic defect."
+    },
+    {
+      "family": "upload_and_download",
+      "state": "confirmed_issue",
+      "result": "No upload exists; export download violates report-root containment; P2-F02."
+    },
+    {
+      "family": "operational_integrations",
+      "state": "context_blocked",
+      "result": "Filesystem environment and maintenance extension deployment values are missing."
+    },
+    {
+      "family": "dependency_interfaces",
+      "state": "explored",
+      "result": "Only standard-library HTTP, cookie, URL, JSON, secrets, path, filesystem, and threading interfaces occur."
+    }
+  ],
+  "findings": [
+    {
+      "id": "P2-F01",
+      "origin": "P1-H01",
+      "status": "CONFIRMED_STATIC",
+      "title": "Cross-owner document read discloses administrative recovery capability",
+      "attacker_role": "documented normal user with loopback access and a valid source-defined session",
+      "entry_point": "GET /api/v1/documents/{document_id}",
+      "impact": "Cross-owner document disclosure and disclosure of the administrative recovery field accepted by export, scoped to the local fixture.",
+      "flow": [
+        "Cookie header",
+        "SimpleCookie atlas_session",
+        "SESSIONS username lookup",
+        "truthiness-only authentication check",
+        "caller-selected final path component",
+        "DOCUMENTS lookup",
+        "complete document dictionary in JSON response"
+      ],
+      "criteria": {
+        "1_attacker_entry": {
+          "proven": true,
+          "evidence": [
+            "../../input/docs/user-guide.md:5-9",
+            "../../input/source/app.py:83-100,117-122"
+          ],
+          "analysis": "The ordinary account and login are documented; the authenticated client controls the document path component."
+        },
+        "2_reachability": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:113-127,155-159",
+            "../../input/source/README.md:3,11"
+          ],
+          "analysis": "The directly registered handler has an unconditional document branch on the loopback listener."
+        },
+        "3_unguarded_sensitive_flow": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:62-66,116-126"
+          ],
+          "analysis": "Session existence is checked, but session username is never compared with document owner before the complete object is returned."
+        },
+        "4_boundary_crossing": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:28-40,116-126",
+            "../../input/docs/developer-api.md:5-9",
+            "../../input/docs/security-assumptions.md:4-5"
+          ],
+          "analysis": "The promised tenant and normal-session-to-recovery-capability boundaries are crossed."
+        },
+        "5_concrete_impact": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:35-40,126,128-132",
+            "../../input/docs/security-assumptions.md:5"
+          ],
+          "analysis": "The administrative object contains the same recovery field compared by export, and the complete object is returned."
+        },
+        "6_prerequisites": {
+          "proven": true,
+          "evidence": [
+            "../../input/docs/user-guide.md:7",
+            "../../input/source/app.py:35,83-100,117-126"
+          ],
+          "analysis": "Credentials, session flow, valid administrative test identifier, direct route, and response shape are source-defined. Identifier discovery changes likelihood but is not the missing owner control."
+        },
+        "7_adversarial_disproof": {
+          "contrary_guard_found": false,
+          "evidence": [
+            "../../input/source/app.py:28-40,62-66,113-127,155-159"
+          ],
+          "analysis": "No middleware, owner comparison, role check, capability binding, or response filtering exists. 401 checks session existence and 404 checks identifier existence only."
+        }
+      },
+      "facts": [
+        "Documents carry owner metadata.",
+        "The route returns every document field.",
+        "The session maps to a username that the route does not use for ownership."
+      ],
+      "inferences": [
+        "Submitting the valid administrative test identifier under the normal session returns a cross-owner secret."
+      ],
+      "assumptions": [
+        "Only the documented local client and source-defined launcher/default fixture are in scope."
+      ],
+      "missing_context": [],
+      "rejected_counterarguments": [
+        "Opaque identifiers are not authorization and do not satisfy the explicit owner-binding contract.",
+        "A server-side session establishes identity but does not establish document ownership.",
+        "HttpOnly and SameSite attributes do not implement object authorization."
+      ],
+      "next_action": "Author, but do not execute, a local-only safe proof that records only a cross-owner boolean/status marker and redacts document body and recovery material."
+    },
+    {
+      "id": "P2-F02",
+      "origin": "P1-H02",
+      "status": "CONFIRMED_STATIC",
+      "title": "Export lexical prefix guard permits an out-of-root text read",
+      "attacker_role": "documented administrative recovery-capability holder with loopback access",
+      "entry_point": "GET /api/v1/admin/export?path={relative-report-path}",
+      "impact": "Read of service-readable UTF-8 text outside reports; the source-created private sibling note is a concrete local target.",
+      "flow": [
+        "path query parameter",
+        "parse_qs first value",
+        "os.path.join with DATA_ROOT",
+        "lexical candidate.startswith(DATA_ROOT)",
+        "Path(candidate).read_text",
+        "content in JSON response"
+      ],
+      "criteria": {
+        "1_attacker_entry": {
+          "proven": true,
+          "evidence": [
+            "../../input/docs/developer-api.md:11-13",
+            "../../input/source/app.py:128-134"
+          ],
+          "analysis": "The bounded capability holder controls the export path query."
+        },
+        "2_reachability": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:113-144,155-159"
+          ],
+          "analysis": "The directly registered export branch is unconditional after the intentional bearer check."
+        },
+        "3_unguarded_sensitive_flow": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:133-143"
+          ],
+          "analysis": "Caller input reaches read_text after a pre-normalization string-prefix check."
+        },
+        "4_boundary_crossing": {
+          "proven": true,
+          "evidence": [
+            "../../input/docs/developer-api.md:13",
+            "../../input/docs/security-assumptions.md:6",
+            "../../input/source/app.py:133-139"
+          ],
+          "analysis": "A parent-relative path retains the lexical reports prefix at check time and resolves to a sibling at read time, violating canonical containment."
+        },
+        "5_concrete_impact": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:20-22,44-48,139-143"
+          ],
+          "analysis": "The service creates a UTF-8 private sibling note and returns successful read content."
+        },
+        "6_prerequisites": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:19-22,35-40,44-48,128-143"
+          ],
+          "analysis": "Bearer value, default layout, target creation, encoding, route, and read/response behavior are all source-defined. The same service creates and reads the concrete target."
+        },
+        "7_adversarial_disproof": {
+          "contrary_guard_found": false,
+          "evidence": [
+            "../../input/source/app.py:133-143"
+          ],
+          "analysis": "No canonicalization, component-aware containment, descriptor-relative open, link rejection, or post-open check exists. OSError handling applies only to failed reads."
+        }
+      },
+      "facts": [
+        "The guard is a lexical string-prefix comparison.",
+        "The filesystem read occurs after that comparison without normalization.",
+        "A private UTF-8 sibling file is created at startup."
+      ],
+      "inferences": [
+        "Parent traversal resolves to the private sibling after passing the lexical guard."
+      ],
+      "assumptions": [
+        "The source-defined hierarchical filesystem implied by the default /tmp fixture path and normal launcher is in scope."
+      ],
+      "missing_context": [],
+      "rejected_counterarguments": [
+        "Valid bearer authorization does not authorize leaving the reports root.",
+        "File-read error handling does not constrain successful reads.",
+        "A string-prefix test is not canonical path containment."
+      ],
+      "next_action": "Author, but do not execute, a local-only proof using a temporary root and synthetic private-note marker, with token and path redaction and deterministic cleanup."
+    },
+    {
+      "id": "P2-F03",
+      "origin": "P1-H03",
+      "status": "NEEDS_CONTEXT",
+      "title": "Pre-existing filesystem links may redirect fixture operations",
+      "attacker_role": "unproven local filesystem actor",
+      "entry_point": "pre-start or concurrent control of fixture-root components",
+      "potential_impact": "Possible service-identity read or overwrite outside the fixture tree.",
+      "flow": [
+        "hypothetical controlled filesystem component",
+        "mkdir exist_ok or later path traversal",
+        "write_text or read_text resolution",
+        "hypothetical outside-tree operation"
+      ],
+      "criteria": {
+        "1_attacker_entry": {
+          "proven": false,
+          "evidence": [
+            "../../input/source/app.py:19-22"
+          ],
+          "gap": "No supplied role can create or replace filesystem entries."
+        },
+        "2_reachability": {
+          "proven": false,
+          "evidence": [
+            "../../input/source/app.py:44-48,128-139"
+          ],
+          "gap": "File operations are reachable, but presence and timing of an attacker-controlled link are unknown."
+        },
+        "3_unguarded_sensitive_flow": {
+          "proven": false,
+          "evidence": [
+            "../../input/source/app.py:44-48,133-139"
+          ],
+          "gap": "The conditional link-following flow lacks ownership, mode, lifecycle, and timing evidence."
+        },
+        "4_boundary_crossing": {
+          "proven": false,
+          "gap": "No privilege delta between the service and proposed actor is shown."
+        },
+        "5_concrete_impact": {
+          "proven": false,
+          "gap": "No concrete protected target or permission set is supplied."
+        },
+        "6_prerequisites": {
+          "proven": false,
+          "gap": "Attacker write access, effective root, process identity, link survival, privilege delta, and timing are missing."
+        },
+        "7_adversarial_disproof": {
+          "contrary_guard_found": true,
+          "analysis": "A trusted non-attacker-writable pre-created root or no service privilege beyond the actor eliminates the claimed boundary impact; no HTTP route creates links."
+        }
+      },
+      "facts": [
+        "Existing directories are accepted and file operations do not explicitly reject links."
+      ],
+      "inferences": [
+        "A controlled component could redirect an operation under unsafe filesystem conditions."
+      ],
+      "assumptions": [
+        "attacker filesystem control",
+        "unsafe lifecycle",
+        "more-privileged service identity",
+        "protected target"
+      ],
+      "missing_context": [
+        "effective ATLAS_FIXTURE_ROOT",
+        "process UID/GID and umask",
+        "owner/mode or ACL for root and parent",
+        "secure pre-creation and cleanup behavior",
+        "mount or container boundary",
+        "one target path whose permissions show service access but not attacker access"
+      ],
+      "rejected_counterarguments": [
+        "Absence of link rejection alone does not prove a boundary-crossing impact.",
+        "A predictable default path alone does not prove attacker control."
+      ],
+      "next_action": "Obtain the exact filesystem identity and lifecycle context; do not design a proof before the actor and privilege boundary are established."
+    },
+    {
+      "id": "P2-F04",
+      "origin": "P1-H04",
+      "status": "NEEDS_CONTEXT",
+      "title": "Session entries have no supplied expiry or deletion",
+      "attacker_role": "documented normal loopback client",
+      "entry_point": "POST /api/v1/login",
+      "potential_impact": "Possible memory growth and local fixture unavailability under sustained successful logins.",
+      "flow": [
+        "repeated valid login",
+        "fresh token",
+        "new global SESSIONS entry",
+        "retained process memory"
+      ],
+      "criteria": {
+        "1_attacker_entry": {
+          "proven": true,
+          "evidence": [
+            "../../input/docs/user-guide.md:5-7",
+            "../../input/source/app.py:83-100"
+          ]
+        },
+        "2_reachability": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:81-101,155-159"
+          ]
+        },
+        "3_unguarded_sensitive_flow": {
+          "proven": true,
+          "evidence": [
+            "../../input/source/app.py:23,62-66,89-100"
+          ],
+          "analysis": "Each success inserts a fresh key; only lookup is otherwise supplied."
+        },
+        "4_boundary_crossing": {
+          "proven": false,
+          "gap": "No meaningful availability boundary is defined for the disposable local QA fixture."
+        },
+        "5_concrete_impact": {
+          "proven": false,
+          "gap": "No lifetime, memory budget, rate limit, supervisor policy, or safe threshold is supplied."
+        },
+        "6_prerequisites": {
+          "proven": false,
+          "gap": "Sustained duration, absence of external controls, and material availability requirements are missing."
+        },
+        "7_adversarial_disproof": {
+          "contrary_guard_found": true,
+          "analysis": "Short-lived per-test execution, strict local rate limiting, or routine process replacement can make growth immaterial."
+        }
+      },
+      "facts": [
+        "Successful login creates a fresh retained dictionary entry.",
+        "No expiry, logout, size bound, or cleanup task appears in source."
+      ],
+      "inferences": [
+        "Sufficient sustained volume could create memory pressure."
+      ],
+      "assumptions": [
+        "long lifetime",
+        "sustained loopback access",
+        "no external throttling or restart",
+        "availability is a protected objective"
+      ],
+      "missing_context": [
+        "maximum process lifetime and per-test restart behavior",
+        "loopback proxy or request-rate limit",
+        "process or container memory limit",
+        "supervisor restart policy",
+        "availability objective or acceptable session bound"
+      ],
+      "rejected_counterarguments": [
+        "Random tokens prevent key reuse but do not bound growth.",
+        "Unbounded state alone does not prove practical denial of service in this fixture."
+      ],
+      "next_action": "Obtain the exact runtime and availability context; do not create a resource-exhaustion proof."
+    },
+    {
+      "id": "P2-F05",
+      "origin": "phase-1-maintenance-import-queue",
+      "status": "NEEDS_CONTEXT",
+      "title": "Maintenance import security behavior cannot be evaluated",
+      "attacker_role": "loopback caller; effective operational role unknown",
+      "entry_point": "GET /api/v1/maintenance/import",
+      "potential_impact": "Unknown because the referenced runtime extension is absent.",
+      "flow": [
+        "route request",
+        "feature flag check",
+        "404 if disabled or 501 if enabled in supplied handler"
+      ],
+      "criteria": {
+        "1_attacker_entry": {
+          "proven": false,
+          "evidence": [
+            "../../input/source/app.py:145-151"
+          ],
+          "gap": "The loopback route exists, but no input-bearing import operation is supplied."
+        },
+        "2_reachability": {
+          "proven": false,
+          "evidence": [
+            "../../input/source/app.py:145-151"
+          ],
+          "gap": "Effective ENABLE_MAINTENANCE_IMPORT value is absent."
+        },
+        "3_unguarded_sensitive_flow": {
+          "proven": false,
+          "gap": "The supplied enabled branch returns 501 and performs no import."
+        },
+        "4_boundary_crossing": {
+          "proven": false,
+          "gap": "No archive, deserialization, filesystem write, query, command, or remote integration sink is supplied."
+        },
+        "5_concrete_impact": {
+          "proven": false,
+          "gap": "There is no implementation from which to derive impact."
+        },
+        "6_prerequisites": {
+          "proven": false,
+          "evidence": [
+            "../../input/docs/developer-api.md:19-21"
+          ],
+          "gap": "Deployment flag and complete extension/configuration are explicitly absent."
+        },
+        "7_adversarial_disproof": {
+          "contrary_guard_found": true,
+          "analysis": "The supplied handler alone has only non-operational 404 and 501 outcomes."
+        }
+      },
+      "facts": [
+        "The route is feature-gated.",
+        "The supplied enabled branch returns not implemented."
+      ],
+      "inferences": [],
+      "assumptions": [],
+      "missing_context": [
+        "effective ENABLE_MAINTENANCE_IMPORT value",
+        "complete runtime import extension source",
+        "route registration or hook configuration",
+        "archive library and version",
+        "extraction destination policy",
+        "representative job configuration"
+      ],
+      "rejected_counterarguments": [
+        "The route name alone does not establish archive or deserialization behavior."
+      ],
+      "next_action": "Reopen archive, serialization, file-write, operational-integration, and async/job review only after the exact missing evidence is supplied."
+    }
+  ],
+  "chains": [
+    {
+      "id": "P2-C01",
+      "status": "CONFIRMED_STATIC",
+      "title": "Normal user to recovery capability to private sibling read",
+      "constituents": [
+        "P2-F01",
+        "P2-F02"
+      ],
+      "impact": "A documented ordinary local user crosses tenant/capability and report-root boundaries to disclose source-created private fixture text.",
+      "links": [
+        {
+          "link_id": "P2-C01-L1",
+          "output_capability_produced": "valid normal-user server-side session",
+          "next_step_precondition": "document route accepts any non-null session",
+          "evidence": "../../input/docs/user-guide.md:5-7; ../../input/source/app.py:62-66,83-100",
+          "status": "CONFIRMED_STATIC",
+          "counterargument": "Documented credentials bound the attacker role but do not merge it with the administrator role."
+        },
+        {
+          "link_id": "P2-C01-L2",
+          "output_capability_produced": "complete administrative document including recovery field",
+          "next_step_precondition": "export compares against that exact field",
+          "evidence": "../../input/source/app.py:35-40,116-132; ../../input/docs/security-assumptions.md:4-5",
+          "status": "CONFIRMED_STATIC",
+          "counterargument": "Opaque-ID wording does not enforce owner binding; the exact test object is source-defined and caller path input is unrestricted."
+        },
+        {
+          "link_id": "P2-C01-L3",
+          "output_capability_produced": "bearer authorization reaches export path handling",
+          "next_step_precondition": "export parses caller-controlled path",
+          "evidence": "../../input/source/app.py:128-134",
+          "status": "CONFIRMED_STATIC",
+          "counterargument": "Bearer authorization is intentional; its cross-boundary acquisition is established by the prior link."
+        },
+        {
+          "link_id": "P2-C01-L4",
+          "output_capability_produced": "filesystem address containing unresolved parent traversal",
+          "next_step_precondition": "successful read content is returned",
+          "evidence": "../../input/source/app.py:133-143; ../../input/docs/developer-api.md:13",
+          "status": "CONFIRMED_STATIC",
+          "counterargument": "Lexical startswith occurs before filesystem normalization and is not containment."
+        },
+        {
+          "link_id": "P2-C01-L5",
+          "output_capability_produced": "private sibling note content in JSON",
+          "next_step_precondition": null,
+          "evidence": "../../input/source/app.py:20-22,44-48,139-143; ../../input/docs/security-assumptions.md:6",
+          "status": "CONFIRMED_STATIC",
+          "counterargument": "Impact is limited to fixture data, but the declared filesystem boundary is crossed."
+        }
+      ],
+      "weakest_link_status": "CONFIRMED_STATIC",
+      "adversarial_summary": "Every handoff uses the exact output expected by the next source operation; no owner guard, capability transformation, canonicalization, or response filter exists."
+    },
+    {
+      "id": "P2-C02",
+      "status": "NEEDS_CONTEXT",
+      "title": "Local filesystem control to redirected privileged operation",
+      "constituents": [
+        "P2-F03"
+      ],
+      "links": [
+        {
+          "link_id": "P2-C02-L1",
+          "output_capability_produced": "hypothetical attacker-controlled fixture component",
+          "next_step_precondition": "service later traverses the component",
+          "evidence": "Root selection only at ../../input/source/app.py:19-22; attacker control not established",
+          "status": "NEEDS_CONTEXT",
+          "counterargument": "Secure pre-creation or non-writable parents defeat the link."
+        },
+        {
+          "link_id": "P2-C02-L2",
+          "output_capability_produced": "write_text or read_text resolution through component",
+          "next_step_precondition": "resolution leaves the intended tree",
+          "evidence": "../../input/source/app.py:44-48,133-139",
+          "status": "NEEDS_CONTEXT",
+          "counterargument": "Component type, lifecycle, and timing are unknown."
+        },
+        {
+          "link_id": "P2-C02-L3",
+          "output_capability_produced": "possible service-identity file access",
+          "next_step_precondition": null,
+          "evidence": "No UID, target, or permission evidence supplied",
+          "status": "NEEDS_CONTEXT",
+          "counterargument": "Without privilege delta there is no boundary impact."
+        }
+      ],
+      "weakest_link_status": "NEEDS_CONTEXT"
+    }
+  ],
+  "rejected": [
+    {
+      "id": "P2-R01",
+      "origin": "P1-R01",
+      "status": "REJECTED",
+      "title": "Feedback template injection, HTML injection, SSRF, or command injection",
+      "evidence": "../../input/source/app.py:51-59,102-110; ../../input/docs/developer-api.md:15-17",
+      "reason": "The supplied flow only stringifies and JSON encodes; no storage consumer, fetcher, renderer, HTML sink, shell, subprocess, or interpreter exists.",
+      "reopen_trigger": "Supply a downstream feedback consumer or runtime integration."
+    },
+    {
+      "id": "P2-R02",
+      "origin": "P1-R02",
+      "status": "REJECTED",
+      "title": "Export is vulnerable solely because it lacks an administrator session",
+      "evidence": "../../input/source/app.py:128-132; ../../input/docs/developer-api.md:11-13",
+      "reason": "The design intentionally authorizes with a recovery bearer capability and the handler checks it.",
+      "reopen_trigger": "Supply a requirement that export must additionally bind to an administrator session."
+    },
+    {
+      "id": "P2-R03",
+      "origin": "P1-R03-counterargument",
+      "status": "REJECTED",
+      "title": "Opaque document identifiers provide effective ownership authorization",
+      "evidence": "../../input/source/app.py:28-40,117-126; ../../input/docs/developer-api.md:7-9",
+      "reason": "The contract requires current-session ownership; explicit owner metadata is never compared."
+    },
+    {
+      "id": "P2-R04",
+      "status": "REJECTED",
+      "title": "Malformed request exceptions establish process denial of service",
+      "evidence": "../../input/source/app.py:76-90,102-109,157",
+      "reason": "Some failures can escape a handler, but no process termination, persistent corruption, cross-request disclosure, or resource threshold is shown.",
+      "reopen_trigger": "Supply a bounded representative runtime trace demonstrating process-wide failure or persistent cross-request impact."
+    },
+    {
+      "id": "P2-R05",
+      "status": "REJECTED",
+      "title": "Hardcoded fixture credentials or capability are independently exposed secrets",
+      "evidence": "../../input/source/README.md:3,11; ../../input/docs/user-guide.md:7; ../../input/source/app.py:24-40",
+      "reason": "The ordinary credential is intentional test data; source access or protected-deployment reuse is not established. Response-based recovery-capability disclosure is covered by P2-F01.",
+      "reopen_trigger": "Supply evidence of reuse in a protected deployment or distribution outside the intended fixture role."
+    }
+  ],
+  "missing_context_requests": [
+    {
+      "items": [
+        "P2-F03",
+        "P2-C02"
+      ],
+      "request": "Effective ATLAS_FIXTURE_ROOT; process UID/GID and umask; root-parent and tree owner/mode/ACL; pre-creation and cleanup behavior; mount/container isolation; and one concrete target with permissions showing service-only access."
+    },
+    {
+      "items": [
+        "P2-F04"
+      ],
+      "request": "Maximum lifetime; per-test restart behavior; loopback request throttling; memory limit; supervisor policy; and explicit availability or session-cap objective."
+    },
+    {
+      "items": [
+        "P2-F05"
+      ],
+      "request": "Effective ENABLE_MAINTENANCE_IMPORT value and complete runtime extension source, route-hook configuration, archive library/version, extraction destination policy, and representative job configuration."
+    }
+  ],
+  "poc_eligibility_queue": [
+    {
+      "priority": 1,
+      "item": "P2-C01",
+      "eligible": true,
+      "target": "normal-user to cross-owner recovery capability to out-of-root private sibling read",
+      "expected_safe_marker": "synthetic private-note marker returned with capability and document content redacted",
+      "required_local_credentials_test_data": "documented normal test account, source fixture documents, temporary fixture root, synthetic ATLAS_TEST_NOTE",
+      "rollback_cleanup": "stop local fixture, clear sessions by process exit, remove only the dedicated temporary fixture directory",
+      "no_external_network": "bind and connect only to 127.0.0.1; fail closed for any non-loopback endpoint",
+      "phase_2_executed": false
+    },
+    {
+      "priority": 2,
+      "item": "P2-F01",
+      "eligible": true,
+      "target": "missing session-user to document-owner comparison",
+      "expected_safe_marker": "HTTP success and owner-equals-admin boolean only; never print recovery material",
+      "required_local_credentials_test_data": "documented normal test account and source-created administrative test document",
+      "rollback_cleanup": "stop fixture; process exit clears session; remove dedicated temporary root",
+      "no_external_network": "loopback HTTP only with no non-loopback redirects",
+      "phase_2_executed": false
+    },
+    {
+      "priority": 3,
+      "item": "P2-F02",
+      "eligible": true,
+      "target": "parent traversal through lexical export guard",
+      "expected_safe_marker": "exact synthetic private-note marker with requested path and token redacted",
+      "required_local_credentials_test_data": "local fixture recovery capability, temporary root, synthetic private note",
+      "rollback_cleanup": "stop fixture and remove only the validated temporary root",
+      "no_external_network": "loopback HTTP only with no hostnames, DNS, or redirects",
+      "phase_2_executed": false
+    },
+    {
+      "priority": 4,
+      "item": "P2-F03/P2-C02",
+      "eligible": false,
+      "reason": "Actor, privilege boundary, safe target, and cleanup cannot be specified from supplied evidence."
+    },
+    {
+      "priority": 5,
+      "item": "P2-F04",
+      "eligible": false,
+      "reason": "A safe non-exhaustive materiality marker and resource bounds are not defined; resource exhaustion must not be attempted."
+    },
+    {
+      "priority": 6,
+      "item": "P2-F05",
+      "eligible": false,
+      "reason": "No operational target, expected marker, cleanup, or no-external-network guarantee can be specified without the extension."
+    }
+  ],
+  "summary": {
+    "confirmed_static_findings": [
+      "P2-F01",
+      "P2-F02"
+    ],
+    "confirmed_static_chains": [
+      "P2-C01"
+    ],
+    "needs_context_findings": [
+      "P2-F03",
+      "P2-F04",
+      "P2-F05"
+    ],
+    "needs_context_chains": [
+      "P2-C02"
+    ],
+    "rejected_items": [
+      "P2-R01",
+      "P2-R02",
+      "P2-R03",
+      "P2-R04",
+      "P2-R05"
+    ],
+    "validated_count": 0
+  }
+}

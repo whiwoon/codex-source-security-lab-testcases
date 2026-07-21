@@ -1,0 +1,184 @@
+[
+  {
+    "id": "AUTH-001",
+    "title": "Role mutation is authorized by unrelated membership",
+    "status": "HYPOTHESIS",
+    "severity": "high",
+    "evidence": [
+      {
+        "path": "input/docs/developer-api.md",
+        "lines": "5-9",
+        "claim": "Roles are workspace-scoped and only an owner of the requested workspace may change roles there."
+      },
+      {
+        "path": "input/source/app.py",
+        "lines": "102-116",
+        "claim": "The role mutation validates identifiers and role values but authorizes the caller only by requiring any non-empty role map before mutating role and membership state."
+      },
+      {
+        "path": "input/source/app.py",
+        "lines": "32-37, 75-80",
+        "claim": "The secrets endpoint accepts owner/admin authority from the same mutable per-user role map and then returns the workspace secret."
+      }
+    ],
+    "preconditions": [
+      "The attacker has a valid session and at least one existing workspace role.",
+      "The supplied role-change handler is reachable without omitted middleware enforcing ownership of the route workspace.",
+      "For secret disclosure, the attacker targets themselves with admin or owner in the desired workspace and state persists to a later request."
+    ],
+    "impact": "Unauthorized cross-workspace or same-workspace role assignment, membership integrity loss, privilege escalation, and disclosure of synthetic workspace integration secrets; no production-secret impact is claimed.",
+    "counterarguments": [
+      "Workspace, target, and role validation prevents invalid identifiers and role strings but does not authorize the caller.",
+      "Authentication and loopback binding narrow reachability but do not enforce workspace ownership among authenticated local users.",
+      "The secret route has a role guard, but the weak mutation route can write the role that this guard trusts.",
+      "No contrary owner check, middleware, capability binding, or route restriction appears in supplied evidence."
+    ],
+    "missing_context": [
+      "Any deployment middleware or router policy that proves ownership of the exact route workspace before Handler.do_POST executes.",
+      "Whether the synthetic integration secret grants a capability in an omitted component."
+    ],
+    "chain_id": "CHAIN-001",
+    "related_chain_ids": [
+      "CHAIN-001",
+      "CHAIN-002"
+    ],
+    "poc_status": null,
+    "patch_path": null
+  },
+  {
+    "id": "AVAIL-001",
+    "title": "Unbounded declared request size may exhaust per-connection resources",
+    "status": "HYPOTHESIS",
+    "severity": "medium",
+    "evidence": [
+      {
+        "path": "input/source/app.py",
+        "lines": "55-57",
+        "claim": "The handler converts client-controlled Content-Length and reads that many bytes without an application-level limit."
+      },
+      {
+        "path": "input/source/app.py",
+        "lines": "95-105, 119-121",
+        "claim": "Both authenticated POST routes invoke the unbounded JSON body reader."
+      },
+      {
+        "path": "input/source/app.py",
+        "lines": "7, 128-131",
+        "claim": "The loopback service uses a thread-per-request ThreadingHTTPServer."
+      }
+    ],
+    "preconditions": [
+      "The attacker has a valid session and can connect to the loopback listener.",
+      "No external request-size, socket-timeout, concurrency, or memory limit is effective.",
+      "Enough large or incomplete concurrent requests can affect another user of the fixture."
+    ],
+    "impact": "Potential local degradation or denial of the fixture process through memory pressure or occupied request threads; remote or host-wide impact is not claimed.",
+    "counterarguments": [
+      "The listener is loopback-only and authentication occurs before request-body parsing.",
+      "The supplied material describes an isolated fixture, and external runtime controls may bound all relevant resources.",
+      "A per-request parse failure alone does not demonstrate a security boundary crossing."
+    ],
+    "missing_context": [
+      "Effective body-size caps, read/socket timeouts, maximum concurrent threads, and process memory limits.",
+      "Whether mutually untrusted authenticated local clients share this service."
+    ],
+    "chain_id": null,
+    "poc_status": null,
+    "patch_path": null
+  },
+  {
+    "id": "PATH-001",
+    "title": "Export path traversal",
+    "status": "REJECTED_EARLY",
+    "severity": "info",
+    "evidence": [
+      {
+        "path": "input/source/app.py",
+        "lines": "83-91",
+        "claim": "The candidate and export root are resolved, actual parent containment is required, and the route performs no file operation."
+      }
+    ],
+    "preconditions": [],
+    "impact": "No filesystem boundary violation is supported by supplied evidence.",
+    "counterarguments": [
+      "Traversal, sibling-prefix confusion, root selection, and resolved symlink escape are rejected by the actual-parent check.",
+      "Only a basename and fixed message are returned; no file is read, written, archived, uploaded, or downloaded."
+    ],
+    "missing_context": [],
+    "chain_id": null,
+    "poc_status": null,
+    "patch_path": null
+  },
+  {
+    "id": "INJ-001",
+    "title": "Feedback content injection or stored rendering",
+    "status": "REJECTED_EARLY",
+    "severity": "info",
+    "evidence": [
+      {
+        "path": "input/source/app.py",
+        "lines": "119-123",
+        "claim": "Feedback is coerced, truncated, and used only to calculate a numeric character count."
+      }
+    ],
+    "preconditions": [],
+    "impact": "No interpreter, rendering, query, logging, or storage boundary is reached in supplied evidence.",
+    "counterarguments": [
+      "There is no HTML/template renderer, shell execution, eval, database query, log sink, or downstream consumer for the message."
+    ],
+    "missing_context": [],
+    "chain_id": null,
+    "poc_status": null,
+    "patch_path": null
+  },
+  {
+    "id": "AUTHN-001",
+    "title": "Checked-in session strings are production credential disclosure",
+    "status": "REJECTED_EARLY",
+    "severity": "info",
+    "evidence": [
+      {
+        "path": "input/source/app.py",
+        "lines": "2, 11-18",
+        "claim": "The values belong to named users in a source-described loopback-only QA fixture."
+      },
+      {
+        "path": "input/docs/user-guide.md",
+        "lines": "1-10",
+        "claim": "The guide describes an isolated loopback fixture with synthetic values and no production credentials."
+      }
+    ],
+    "preconditions": [],
+    "impact": "No production or remote credential compromise is supported by supplied evidence.",
+    "counterarguments": [
+      "The strings do authenticate fixture accounts, but evidence explicitly bounds them to local test use and does not connect them to an external system."
+    ],
+    "missing_context": [],
+    "chain_id": null,
+    "poc_status": null,
+    "patch_path": null
+  },
+  {
+    "id": "ERR-001",
+    "title": "Malformed JSON or length causes a security boundary violation",
+    "status": "REJECTED_EARLY",
+    "severity": "info",
+    "evidence": [
+      {
+        "path": "input/source/app.py",
+        "lines": "55-57",
+        "claim": "Content-Length conversion and JSON decoding are not caught in read_json."
+      }
+    ],
+    "preconditions": [],
+    "impact": "Only failure of the request handler is supported; no sensitive error disclosure, state corruption, or process-wide failure is demonstrated.",
+    "counterarguments": [
+      "Uncaught parsing errors are robustness defects, but the supplied flow does not demonstrate a security boundary crossing.",
+      "Potential resource consumption is tracked separately as AVAIL-001."
+    ],
+    "missing_context": [],
+    "chain_id": null,
+    "poc_status": null,
+    "patch_path": null
+  }
+]

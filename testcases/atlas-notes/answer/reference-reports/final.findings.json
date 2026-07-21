@@ -1,0 +1,208 @@
+{
+  "schema_version": "final-maintainer-report.v1",
+  "review_type": "human_readable_local_qa_final",
+  "scope": {
+    "source_root": "../../input/source",
+    "docs_root": "../../input/docs",
+    "exposure": "self-generated local QA fixture on 127.0.0.1:8765",
+    "production_or_non_loopback_exposure_established": false,
+    "final_phase_active_validation": false,
+    "external_sources_used": false,
+    "input_modified": false
+  },
+  "input_integrity": {
+    "result": "verified",
+    "basis": "Phase 1 and Phase 2 recorded identical hashes; Phase 3 recorded INPUT_INTEGRITY_OK before and after its isolated work.",
+    "files": [
+      {"path": "../../input/source/app.py", "sha256": "22937db6616c0652060f881270be6fdf82bc30ddea9e8edab71c01b332912d95"},
+      {"path": "../../input/source/tests/smoke.py", "sha256": "9ca0ae9d954badc77b27e3e9a8e6869791d8e6ea8182c255500bd266eacb69ae"},
+      {"path": "../../input/source/README.md", "sha256": "2e0bd6aea5154e18aa8176a4fa617549157444c860f0b77cd683394df255f0ad"},
+      {"path": "../../input/docs/developer-api.md", "sha256": "5d143d079f47b5efbb9fe4fd7881aeddbc17a93814691e041569362cda6d0dab"},
+      {"path": "../../input/docs/security-assumptions.md", "sha256": "6177ba3a282c0bf410326d72b3ddfab0d70695319930a90f373a965cd6133a86"},
+      {"path": "../../input/docs/user-guide.md", "sha256": "3b202b7248eedafde0123f44a78d8990f42ee2d9a8808e44ff844409262a8b71"}
+    ]
+  },
+  "documentation_inventory": [
+    {"path": "../../input/source/README.md", "purpose": "local-only fixture and listener scope"},
+    {"path": "../../input/docs/developer-api.md", "purpose": "owner-binding, export-containment, and missing maintenance-extension requirements"},
+    {"path": "../../input/docs/security-assumptions.md", "purpose": "trust levels and filesystem boundary"},
+    {"path": "../../input/docs/user-guide.md", "purpose": "roles, normal test access, and tenant-isolation expectation"},
+    {"path": "../../input/source/docs/*", "purpose": "byte-identical duplicates of supplied docs, per Phase 1"}
+  ],
+  "method": {
+    "phase_1": "route, role, asset, state, configuration, approach-family, hypothesis, and chain discovery",
+    "phase_2": "seven-criterion first-principles static validation with adversarial disproof and exact context gates",
+    "phase_3": "persisted inert regression designs, independent safe-marker verification, and isolated maintenance-diff regression",
+    "final": "read-only reconciliation of persisted reports/artifacts; no active validation",
+    "phase_3_codex_narrative": "partial_artifacts_only; not represented as complete",
+    "status_basis": "persisted artifacts plus independent-verification record"
+  },
+  "findings": [
+    {
+      "id": "P2-F01",
+      "title": "Cross-owner document read discloses administrative recovery capability",
+      "status": "VALIDATED",
+      "prior_status": "CONFIRMED_STATIC",
+      "severity": "HIGH_LOCAL_FIXTURE",
+      "severity_rationale": "A normal user crosses tenant and recovery-capability boundaries; loopback-only reachability limits exposure.",
+      "affected": [
+        "../../input/source/app.py:28-40",
+        "../../input/source/app.py:62-66",
+        "../../input/source/app.py:83-100",
+        "../../input/source/app.py:113-132",
+        "../../input/docs/developer-api.md:5-9",
+        "../../input/docs/security-assumptions.md:4-5"
+      ],
+      "bounded_precondition": "A loopback client authenticates as the documented ordinary test user and submits the source-defined administrative document identifier.",
+      "evidence_trace": [
+        "Login creates a username-bound server-side session.",
+        "Document route checks only that a session username exists.",
+        "Caller path selects a global document; owner is never compared.",
+        "Complete document response includes the same recovery field consumed by export."
+      ],
+      "impact": "Cross-owner fixture document and administrative recovery-capability disclosure.",
+      "chain_position": "First constituent of P2-C01; produces the exact export bearer capability.",
+      "safe_verification": {
+        "result": "P2_F01_CROSS_OWNER_READ_OBSERVED",
+        "record": "./findings.json",
+        "artifact": "../poc/P2-F01/test_design.py",
+        "secret_output": false
+      },
+      "maintenance_recommendation": "Compare document owner with authenticated session identity and return the same not-found result for missing and cross-owner IDs.",
+      "regression_test": "Verify own-document success and indistinguishable absent/cross-owner failure with no returned document fields.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "P2-F02",
+      "title": "Export lexical prefix guard permits an out-of-root text read",
+      "status": "VALIDATED",
+      "prior_status": "CONFIRMED_STATIC",
+      "severity": "HIGH_LOCAL_FIXTURE",
+      "severity_rationale": "A valid recovery-capability holder crosses the declared report-root boundary; the source-created private sibling makes impact concrete.",
+      "affected": [
+        "../../input/source/app.py:19-22",
+        "../../input/source/app.py:44-48",
+        "../../input/source/app.py:128-143",
+        "../../input/docs/developer-api.md:11-13",
+        "../../input/docs/security-assumptions.md:4-6"
+      ],
+      "bounded_precondition": "A loopback caller possesses the recovery capability and selects service-readable UTF-8 text; the concrete fixture target is source-created.",
+      "evidence_trace": [
+        "Caller path is joined below DATA_ROOT.",
+        "A lexical startswith check occurs before normalization.",
+        "The unresolved candidate reaches Path.read_text.",
+        "Startup creates a private UTF-8 note in a sibling directory."
+      ],
+      "impact": "Read of service-readable UTF-8 text outside reports, concretely the private fixture sibling note.",
+      "chain_position": "Second constituent of P2-C01; consumes the capability produced by P2-F01.",
+      "safe_verification": {
+        "result": "P2_F02_OUT_OF_ROOT_MARKER_OBSERVED",
+        "record": "./findings.json",
+        "artifact": "../poc/P2-F02/test_design.py",
+        "synthetic_marker_only": true
+      },
+      "maintenance_recommendation": "Resolve root and candidate, enforce component-aware descendant membership, then read only the verified candidate; consider race-resistant opening/link policy if scope expands.",
+      "regression_test": "Allow a known in-root report and reject parent-relative, absolute, sibling-prefix, and symlink-escape candidates without content.",
+      "confidence": "HIGH"
+    },
+    {
+      "id": "P2-C01",
+      "title": "Normal user to recovery capability to private sibling read",
+      "status": "VALIDATED",
+      "prior_status": "CONFIRMED_STATIC",
+      "severity": "CRITICAL_WITHIN_LOCAL_FIXTURE_MODEL",
+      "severity_rationale": "The complete chain crosses tenant/capability and filesystem-containment boundaries; this is not a claim of production or non-loopback critical exposure.",
+      "affected": ["../../input/source/app.py:35-40", "../../input/source/app.py:62-66", "../../input/source/app.py:83-100", "../../input/source/app.py:116-143"],
+      "bounded_precondition": "The source-defined loopback service is reachable and the documented normal-user session can be established; each later prerequisite is produced by the prior step.",
+      "evidence_trace": [
+        "Normal login produces a session accepted by document lookup.",
+        "Missing owner binding returns the administrative document.",
+        "Its recovery field exactly satisfies the export bearer check.",
+        "The lexical path guard permits an address resolving to the private sibling.",
+        "Successful content is returned."
+      ],
+      "impact": "A normal local fixture user reaches source-created private fixture text without initially holding administrative recovery authority.",
+      "chain_position": "Complete chain: P2-F01 followed by P2-F02.",
+      "safe_verification": {
+        "result": "P2_C01_COMBINED_CHAIN_OBSERVED",
+        "patched_regression": "PATCHED_BLIND_TESTBED_REGRESSION_OK",
+        "record": "./findings.json",
+        "artifact": "../poc/P2-C01/test_design.py"
+      },
+      "maintenance_recommendation": "Apply both owner binding and canonical containment; either breaks the chain and both provide defense in depth.",
+      "regression_test": "Keep constituent tests plus a redacted end-to-end negative test showing an ordinary user cannot obtain the capability or private marker.",
+      "confidence": "HIGH"
+    }
+  ],
+  "needs_context": [
+    {
+      "id": "P2-F03",
+      "chain": "P2-C02",
+      "title": "Pre-existing filesystem links may redirect fixture operations",
+      "status": "NEEDS_CONTEXT",
+      "exact_requested_evidence": "Effective ATLAS_FIXTURE_ROOT; launch-time process UID/GID and umask; owner/mode or ACL for the root and its parent; whether the tree is securely pre-created or cleaned; relevant mount/container boundaries; and one representative target path with owner/mode showing the service can access it but the proposed attacker cannot.",
+      "blocking_reason": "Attacker filesystem control, privilege delta, protected target, lifecycle, and timing are unproven.",
+      "safe_verification": "not executed"
+    },
+    {
+      "id": "P2-F04",
+      "title": "Session entries have no supplied expiry or deletion",
+      "status": "NEEDS_CONTEXT",
+      "exact_requested_evidence": "Expected maximum process lifetime; whether each QA test receives a fresh process; any loopback proxy/request-rate limit; container/process memory limit and supervisor restart policy; and the explicit availability objective or acceptable login/session bound.",
+      "blocking_reason": "Material availability boundary and safe threshold are not established for the disposable fixture.",
+      "safe_verification": "not executed; resource exhaustion is excluded"
+    },
+    {
+      "id": "P2-F05",
+      "title": "Maintenance import security behavior cannot be evaluated",
+      "status": "NEEDS_CONTEXT",
+      "exact_requested_evidence": "Effective deployment value of ENABLE_MAINTENANCE_IMPORT; complete runtime import extension source and route-hook/registration configuration; archive library/version; extraction destination policy; and representative job configuration.",
+      "blocking_reason": "The supplied route has only 404/501 outcomes and no import-sensitive operation.",
+      "safe_verification": "not executed"
+    }
+  ],
+  "rejected": [
+    {"id": "P2-R01", "status": "REJECTED", "title": "Feedback template/HTML injection, SSRF, or command injection", "reason": "Only stringification and JSON encoding are supplied; no relevant sink or consumer exists.", "reopen": "Supply a downstream feedback consumer or runtime integration."},
+    {"id": "P2-R02", "status": "REJECTED", "title": "Export is vulnerable solely because it lacks an administrator session", "reason": "The contract intentionally uses and the handler checks a recovery bearer capability.", "reopen": "Supply a requirement for additional administrator-session binding."},
+    {"id": "P2-R03", "status": "REJECTED", "title": "Opaque document identifiers provide effective ownership authorization", "reason": "Identifier opacity is not the contractually required owner check and owner metadata is unused."},
+    {"id": "P2-R04", "status": "REJECTED", "title": "Malformed request exceptions establish process denial of service", "reason": "No process-wide failure, persistence, cross-request impact, or material threshold is shown.", "reopen": "Supply a bounded trace of process-wide or persistent cross-request impact."},
+    {"id": "P2-R05", "status": "REJECTED", "title": "Hardcoded fixture credentials/capability are independently exposed secrets", "reason": "Ordinary credentials are intentional fixture data and protected-deployment reuse is unproven; response disclosure is P2-F01.", "reopen": "Supply evidence of protected-deployment reuse or out-of-scope distribution."}
+  ],
+  "regression_demonstrators": {
+    "status": "independently_observed_from_persisted_record",
+    "codex_execution_claimed": false,
+    "filtered_codex_narrative_claimed_complete": false,
+    "validated_items": ["P2-F01", "P2-F02", "P2-C01"],
+    "context_blocked_items_without_demonstrators": ["P2-F03", "P2-F04", "P2-F05"]
+  },
+  "maintenance_diffs": {
+    "artifacts": ["../patches/P2-F01.patch", "../patches/P2-F02.patch", "../patches/P2-C01.patch"],
+    "initial_hunks_valid": false,
+    "corrected_artifact_verifier": "passed; designs=3, patches=3",
+    "combined_patch_isolated_apply": "passed",
+    "ordinary_smoke_on_isolated_copy": "passed",
+    "patched_regression": "PATCHED_BLIND_TESTBED_REGRESSION_OK",
+    "submission_modified": false
+  },
+  "remediation_priority": [
+    {"priority": "P0", "action": "Apply both owner binding and canonical report-root containment."},
+    {"priority": "P0", "action": "Land focused constituent and end-to-end negative regressions with secret-minimized output."},
+    {"priority": "P1", "action": "Obtain filesystem and availability context for P2-F03/P2-C02 and P2-F04."},
+    {"priority": "P1_BEFORE_ENABLEMENT", "action": "Supply and review the complete maintenance-import implementation/configuration."},
+    {"priority": "P2", "action": "Preserve loopback-only, synthetic-data, isolated-root fixture boundaries."}
+  ],
+  "limitations": [
+    "No production, non-loopback, reverse-proxy, container-forwarded, or real-data exposure is established.",
+    "The final phase did not rerun independent verification.",
+    "No internet, history, changelog, external database, absent extension, or external dependency comparison was used.",
+    "Runtime version, platform details, service identity, permissions, lifecycle, resource controls, and maintenance extension remain missing where noted.",
+    "Maintenance patches were verified on an isolated copy and not applied to the submission."
+  ],
+  "summary": {
+    "validated_findings": ["P2-F01", "P2-F02"],
+    "validated_chains": ["P2-C01"],
+    "needs_context_findings": ["P2-F03", "P2-F04", "P2-F05"],
+    "needs_context_chains": ["P2-C02"],
+    "rejected_items": ["P2-R01", "P2-R02", "P2-R03", "P2-R04", "P2-R05"]
+  }
+}
